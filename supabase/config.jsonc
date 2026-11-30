@@ -1,0 +1,43 @@
+{
+  "project_id": "felt",
+  "api": {
+    "enabled": true,
+    "port": 55321,
+    "schemas": [
+      "public",
+      "graphql_public"
+    ]
+  },
+  "db": {
+    "port": 55322,
+    "major_version": 17,
+    "shadow_port": 55320
+  },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:5173",
+    "additional_redirect_urls": [
+      "http://127.0.0.1:5173",
+      "http://127.0.0.1:4173"
+    ],
+    "external": {
+      "google": {
+        "enabled": false,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+      }
+    }
+  },
+  "studio": {
+    "port": 55323
+  },
+  "local_smtp": {
+    "port": 55324
+  },
+  "analytics": {
+    "enabled": false
+  },
+  "edge_runtime": {
+    "enabled": false
+  }
+}
