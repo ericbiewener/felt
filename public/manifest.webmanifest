@@ -1,0 +1,11 @@
+{
+  "name": "Felt",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#262626",
+  "background_color": "#262626",
+  "icons": [
+    { "src": "/felt-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/felt-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

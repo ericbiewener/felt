@@ -1,10 +1,4 @@
-import {
-  CalendarDays,
-  CalendarSearch,
-  Ellipsis,
-  FileText,
-  LogOut,
-} from "lucide-react";
+import { CalendarDays, CalendarSearch, Ellipsis, LogOut } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import {
   colors,
@@ -14,7 +8,7 @@ import {
   localDate,
 } from "../data/journal";
 
-export type MenuAction = "today" | "date" | "markdown" | "account";
+export type MenuAction = "today" | "date" | "account";
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function MonthMenu({
@@ -52,10 +46,6 @@ function MonthMenu({
           <DropdownMenu.Item onSelect={() => action("date")}>
             <CalendarSearch />
             Go to date…
-          </DropdownMenu.Item>
-          <DropdownMenu.Item onSelect={() => action("markdown")}>
-            <FileText />
-            Edit as Markdown
           </DropdownMenu.Item>
           <DropdownMenu.Separator />
           <DropdownMenu.Item onSelect={() => action("account")}>
@@ -103,9 +93,11 @@ export function Month({
         {Array.from({ length: daysInMonth(month) }, (_, i) => {
           const date = `${month}-${String(i + 1).padStart(2, "0")}`;
           const entry = entries[date];
+          const hasNote = Boolean(entry?.notes.trim());
           const label =
             describeDate(date) +
-            (entry ? `, mood ${entry.mood} of 9` : ", no entry");
+            (entry ? `, mood ${entry.mood} of 9` : ", no entry") +
+            (hasNote ? ", has a note" : "");
           return (
             <button
               type="button"
@@ -122,6 +114,7 @@ export function Month({
               onClick={() => openDay(date)}
             >
               <span>{i + 1}</span>
+              {hasNote && <span className="note-dot" aria-hidden="true" />}
             </button>
           );
         })}

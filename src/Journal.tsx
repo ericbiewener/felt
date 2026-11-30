@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { type MenuAction, Month } from "./components/Calendar";
-import { DatePicker, DayEditor, MarkdownEditor } from "./components/Editors";
+import { DatePicker, DayEditor } from "./components/Editors";
 import {
   type AccountIdentity,
   backend,
@@ -23,10 +23,7 @@ import {
   recentMonths,
 } from "./data/journal";
 
-type Editor =
-  | { kind: "day"; date: string; entry?: Entry }
-  | { kind: "markdown"; entries: Entries }
-  | { kind: "date" };
+type Editor = { kind: "day"; date: string; entry?: Entry } | { kind: "date" };
 
 export default function Journal({ user }: { user: AccountIdentity }) {
   const [today, setToday] = useState(() => dateKey(new Date()));
@@ -74,7 +71,6 @@ export default function Journal({ user }: { user: AccountIdentity }) {
     };
   }, [refresh]);
 
-  const currentMonth = today.slice(0, 7);
   useLayoutEffect(() => {
     if (!entries) return;
     if (editor?.kind === "day" && editor.date === jumpTarget.current) {
@@ -83,12 +79,10 @@ export default function Journal({ user }: { user: AccountIdentity }) {
         ?.scrollIntoView({ block: "center" });
       jumpTarget.current = "";
     } else if (!didScroll.current) {
-      document
-        .getElementById(`month-${currentMonth}`)
-        ?.scrollIntoView({ block: "start" });
+      window.scrollTo(0, document.documentElement.scrollHeight);
       didScroll.current = true;
     }
-  }, [entries, currentMonth, editor]);
+  }, [entries, editor]);
 
   async function save(changes: Change[]) {
     try {
@@ -134,9 +128,6 @@ export default function Journal({ user }: { user: AccountIdentity }) {
       case "today":
         jump(today);
         break;
-      case "markdown":
-        if (entries) setEditor({ kind: "markdown", entries });
-        break;
       case "account":
         void accountAction();
         break;
@@ -177,7 +168,7 @@ export default function Journal({ user }: { user: AccountIdentity }) {
       )}
       {entries &&
         [...months]
-          .sort((a, b) => b.localeCompare(a))
+          .sort()
           .map((month) => (
             <Month
               key={month}
@@ -194,13 +185,6 @@ export default function Journal({ user }: { user: AccountIdentity }) {
           key={editor.date}
           date={editor.date}
           entry={editor.entry}
-          close={() => setEditor(null)}
-          save={save}
-        />
-      )}
-      {editor?.kind === "markdown" && (
-        <MarkdownEditor
-          entries={editor.entries}
           close={() => setEditor(null)}
           save={save}
         />

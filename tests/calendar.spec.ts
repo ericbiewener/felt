@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { openSession, test } from "./accounts";
 
 test.beforeEach(async ({ page, accounts }) => {
@@ -6,7 +6,20 @@ test.beforeEach(async ({ page, accounts }) => {
   await openSession(page, account.session);
 });
 
-test("opens the current month, saves a daily mood, and retains edits on reload", async ({
+async function expectAtBottom(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.documentElement.scrollHeight -
+          window.innerHeight -
+          window.scrollY,
+      ),
+    )
+    .toBeLessThanOrEqual(1);
+}
+
+test("opens at the bottom in chronological order and marks days with notes", async ({
   page,
 }) => {
   const today = page.locator('[aria-current="date"]');
@@ -15,7 +28,10 @@ test("opens the current month, saves a daily mood, and retains edits on reload",
     .locator(".month")
     .evaluateAll((nodes) => nodes.map((n) => n.id));
   expect(months).toHaveLength(3);
-  expect(months).toEqual([...months].sort().reverse());
+  expect(months).toEqual([...months].sort());
+  await expectAtBottom(page);
+  const dot = today.locator(".note-dot");
+  await expect(dot).toHaveCount(0);
   await today.click();
   await page.getByRole("button", { name: "Save entry" }).click();
   await expect(page.getByRole("alert")).toContainText("Choose a mood");
@@ -24,43 +40,31 @@ test("opens the current month, saves a daily mood, and retains edits on reload",
     .getByLabel("Notes", { exact: true })
     .fill("Quiet morning.\n\nWent for a walk.");
   await page.getByRole("button", { name: "Save entry" }).click();
-  const saved = today;
-  await expect(saved).toHaveCSS("background-color", "rgb(30, 110, 52)");
+  await expect(dot).toBeVisible();
+  await expect(dot).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(today).toHaveAccessibleName(/has a note/);
+  await expect(today).toHaveCSS("background-color", "rgb(30, 110, 52)");
   await page.reload();
-  await saved.click();
+  await expect(dot).toBeVisible();
+  await today.click();
   await expect(page.getByRole("radio", { name: "Mood 8" })).toBeChecked();
   await expect(page.getByLabel("Notes", { exact: true })).toHaveValue(
     "Quiet morning.\n\nWent for a walk.",
   );
+  await page.getByLabel("Notes", { exact: true }).fill("  ");
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(today).toHaveAccessibleName(/mood 8 of 9$/);
+  await expect(dot).toHaveCount(0);
+  await today.click();
   await page.getByRole("button", { name: "Delete entry" }).click();
   await page.getByRole("button", { name: "Confirm delete" }).click();
-  await expect(today).toBeVisible();
+  await expect(today).toHaveAccessibleName(/no entry/);
 });
 
-test("imports an Obsidian file, downloads Markdown and opens days outside existing months", async ({
+test("jumps to dates outside existing months and keeps the selected month in view", async ({
   page,
 }) => {
   await page.getByRole("button", { name: "Calendar menu" }).last().click();
-  await page.getByRole("menuitem", { name: "Edit as Markdown" }).click();
-  await page.locator("input[type=file]").setInputFiles({
-    name: "journal.md",
-    mimeType: "text/markdown",
-    buffer: Buffer.from("## 2024-02-29\n\n- Mood: 9\n\nA leap day.\n"),
-  });
-  await expect(page.getByLabel("Journal Markdown")).toHaveValue(/A leap day/);
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download" }).click();
-  expect((await download).suggestedFilename()).toBe("Felt.md");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  const leapDay = page.getByRole("button", {
-    name: /Thursday, February 29, 2024, mood 9/,
-  });
-  await leapDay.click();
-  await expect(page.getByLabel("Notes", { exact: true })).toHaveValue(
-    "A leap day.",
-  );
-  await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByRole("button", { name: "Calendar menu" }).first().click();
   await page.getByRole("menuitem", { name: "Go to date…" }).click();
   await page.getByLabel("Date", { exact: true }).fill("2022-12-01");
   await page.getByRole("button", { name: "Open day" }).click();
@@ -69,9 +73,32 @@ test("imports an Obsidian file, downloads Markdown and opens days outside existi
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("#day-2022-12-01")).toBeInViewport();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+test("keeps the first month and day editor clear of Android system bars", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 393, height: 430 });
+  const client = await context.newCDPSession(page);
+  await client.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { top: 40, bottom: 24 },
+  });
+  const firstMonth = page.getByRole("heading", { level: 2 }).first();
+  await expect(firstMonth).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  expect((await firstMonth.boundingBox())?.y).toBeGreaterThanOrEqual(60);
+  await page.locator(".day").first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const bounds = await dialog.boundingBox();
+  if (!bounds) throw Error("Missing day editor");
+  expect(bounds.y).toBeGreaterThanOrEqual(40);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(430 - 24);
 });

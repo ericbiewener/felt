@@ -2,9 +2,7 @@
 
 Felt is a personal mood journal built with React, TypeScript, Vite and Radix UI. Cloudflare Workers serves the app. Felt shares Jacked’s Supabase project for PostgreSQL storage and Google sign-in. [Open Felt](https://felt.ebiewener.workers.dev/)
 
-After Google sign-in, the calendar opens at the current month. Select a day to record a mood from 1 to 9 and optional notes. The month menu lets you jump to a date, sign out, or edit the journal as Markdown.
-
-**Bring over an Obsidian journal.** Sign in, open any month’s menu, choose **Edit as Markdown → Import file**, and save. Dates in the file update matching entries and add missing ones. **Download** exports the same format, including the plugin’s frontmatter. If another device edits the same date, Felt preserves the other edit and keeps your draft open.
+After Google sign-in, the calendar opens at the bottom with the latest month in view. Scroll up for earlier months, or use a month’s menu to jump to today or a specific date. Select a day to record a mood from 1 to 9 and an optional note. A white dot in the bottom-right corner marks each day with a note. If another device edits the same date, Felt preserves the other edit and keeps your draft open.
 
 ## Development
 

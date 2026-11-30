@@ -7,13 +7,11 @@ export function Modal({
   children,
   close,
   busy = false,
-  wide = false,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   busy?: boolean;
-  wide?: boolean;
 }) {
   const [returnFocus] = useState(() => document.activeElement);
   return (
@@ -26,7 +24,7 @@ export function Modal({
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
         <Dialog.Content
-          className={`dialog${wide ? " wide" : ""}`}
+          className="dialog"
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
             event.preventDefault();

@@ -1,32 +1,37 @@
-import { Check, Download, Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { Check } from "lucide-react";
+import { useState } from "react";
 import { errorText } from "../data/backend";
 import {
   type Change,
-  changesBetween,
   colors,
   describeDate,
   type Entry,
-  fromMarkdown,
   isDateKey,
-  type Journal,
-  toMarkdown,
 } from "../data/journal";
 import { Modal } from "./Modal";
 
-type EditProps = {
+export function DayEditor({
+  date,
+  entry,
+  close,
+  save,
+}: {
+  date: string;
+  entry?: Entry;
   close: () => void;
   save: (changes: Change[]) => Promise<void>;
-};
-
-function useSave({ save, close }: EditProps) {
+}) {
+  const [mood, setMood] = useState(entry?.mood);
+  const [notes, setNotes] = useState(entry?.notes ?? "");
+  const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function submit(changes: Change[]) {
+
+  async function submit(after: Entry | null) {
     setBusy(true);
     setError("");
     try {
-      if (changes.length) await save(changes);
+      await save([{ date, before: entry ?? null, after }]);
       close();
     } catch (cause) {
       setError(errorText(cause));
@@ -34,20 +39,9 @@ function useSave({ save, close }: EditProps) {
       setBusy(false);
     }
   }
-  return { busy, error, setError, submit };
-}
 
-export function DayEditor({
-  date,
-  entry,
-  ...props
-}: EditProps & { date: string; entry?: Entry }) {
-  const [mood, setMood] = useState(entry?.mood);
-  const [notes, setNotes] = useState(entry?.notes ?? "");
-  const [removing, setRemoving] = useState(false);
-  const { busy, error, setError, submit } = useSave(props);
   return (
-    <Modal title={describeDate(date)} close={props.close} busy={busy}>
+    <Modal title={describeDate(date)} close={close} busy={busy}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -55,13 +49,7 @@ export function DayEditor({
             setError("Choose a mood from 1 to 9.");
             return;
           }
-          void submit([
-            {
-              date,
-              before: entry ?? null,
-              after: { mood, notes: notes.trim() },
-            },
-          ]);
+          void submit({ mood, notes: notes.trim() });
         }}
       >
         <fieldset className="mood-picker" disabled={busy}>
@@ -112,11 +100,7 @@ export function DayEditor({
               type="button"
               className="text-button danger"
               disabled={busy}
-              onClick={() =>
-                removing
-                  ? void submit([{ date, before: entry, after: null }])
-                  : setRemoving(true)
-              }
+              onClick={() => (removing ? void submit(null) : setRemoving(true))}
             >
               {removing ? "Confirm delete" : "Delete entry"}
             </button>
@@ -126,118 +110,6 @@ export function DayEditor({
           </button>
         </div>
       </form>
-    </Modal>
-  );
-}
-
-export function MarkdownEditor({
-  entries,
-  ...props
-}: EditProps & { entries: Journal }) {
-  const [draft, setDraft] = useState(() => toMarkdown(entries));
-  const [confirmRemove, setConfirmRemove] = useState(0);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const { busy, error, setError, submit } = useSave(props);
-  function update(text: string) {
-    setDraft(text);
-    setConfirmRemove(0);
-    setError("");
-  }
-  async function importFile(file: File) {
-    try {
-      const imported = fromMarkdown(await file.text());
-      if (!Object.keys(imported).length)
-        throw Error("This file has no mood entries.");
-      update(toMarkdown({ ...fromMarkdown(draft), ...imported }));
-    } catch (cause) {
-      setError(errorText(cause));
-    }
-  }
-  function download() {
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(
-      new Blob([draft], { type: "text/markdown;charset=utf-8" }),
-    );
-    link.href = url;
-    link.download = "Felt.md";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-  function apply() {
-    try {
-      const changes = changesBetween(entries, fromMarkdown(draft));
-      const removed = changes.filter((change) => !change.after).length;
-      if (removed && removed !== confirmRemove) {
-        setConfirmRemove(removed);
-        return;
-      }
-      void submit(changes);
-    } catch (cause) {
-      setError(errorText(cause));
-    }
-  }
-  return (
-    <Modal title="Edit as Markdown" close={props.close} busy={busy} wide>
-      <p className="help">
-        Edit your journal in the Obsidian mood-tracker format. Import merges
-        entries by date. Save to apply your changes.
-      </p>
-      <div className="file-actions">
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => fileInput.current?.click()}
-          disabled={busy}
-        >
-          <Upload size={15} />
-          Import file
-        </button>
-        <input
-          ref={fileInput}
-          hidden
-          type="file"
-          accept=".md,.markdown,.txt,text/markdown,text/plain"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) void importFile(file);
-          }}
-        />
-        <button type="button" className="secondary" onClick={download}>
-          <Download size={15} />
-          Download
-        </button>
-      </div>
-      <textarea
-        className="markdown"
-        aria-label="Journal Markdown"
-        value={draft}
-        onChange={(event) => update(event.target.value)}
-        disabled={busy}
-        spellCheck={false}
-      />
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="dialog-actions">
-        <button
-          type="button"
-          className="primary"
-          onClick={apply}
-          disabled={busy}
-        >
-          {busy
-            ? "Saving…"
-            : confirmRemove
-              ? "Remove " +
-                confirmRemove +
-                (confirmRemove === 1 ? " entry" : " entries") +
-                " and save"
-              : "Save changes"}
-        </button>
-      </div>
     </Modal>
   );
 }

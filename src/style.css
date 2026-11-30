@@ -7,12 +7,16 @@
   -webkit-font-smoothing: antialiased;
   --muted: #a0a0a0;
   --accent: #d18d4c;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  scroll-padding-block: var(--safe-top) var(--safe-bottom);
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
+  padding-block: var(--safe-top) var(--safe-bottom);
 }
 button,
 input,
@@ -103,6 +107,7 @@ textarea:focus-visible {
   letter-spacing: 0.06em;
 }
 .day {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -115,6 +120,15 @@ textarea:focus-visible {
   line-height: 14px;
   font-weight: 500;
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+.note-dot {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: white;
 }
 .day[aria-current="date"] {
   color: var(--accent);
@@ -194,16 +208,15 @@ textarea:focus-visible {
   position: fixed;
   z-index: 5;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  inset-block: var(--safe-top) var(--safe-bottom);
+  margin-block: auto;
+  transform: translateX(-50%);
   width: min(440px, calc(100% - 24px));
-  max-height: calc(100dvh - 32px);
+  height: fit-content;
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 32px);
   overflow: auto;
   padding: 22px;
   border-radius: 14px;
-}
-.dialog.wide {
-  width: min(620px, calc(100% - 24px));
 }
 .dialog-heading {
   display: flex;
@@ -315,7 +328,6 @@ textarea::placeholder {
   color: #95948f;
 }
 .dialog-actions,
-.file-actions,
 .status,
 .notice {
   display: flex;
@@ -372,19 +384,11 @@ textarea::placeholder {
   color: #efae9c;
   margin: 12px 0 0;
 }
-.file-actions {
-  margin: 16px 0 12px;
-}
-.markdown {
-  height: 42dvh;
-  font-family: ui-monospace, monospace;
-  font-size: 13px;
-}
 .notice {
   position: fixed;
   z-index: 6;
   left: 50%;
-  bottom: 16px;
+  bottom: calc(var(--safe-bottom) + 16px);
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100% - 24px);
@@ -411,7 +415,7 @@ textarea::placeholder {
 }
 
 .signin {
-  min-height: 100svh;
+  min-height: calc(100svh - var(--safe-top) - var(--safe-bottom));
   display: grid;
   place-items: center;
   padding: 24px;
