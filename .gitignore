@@ -3,6 +3,7 @@ __pycache__/
 dist/
 .env*
 !.env.example
+!.env.production
 .cloudflare/
 supabase/.temp/
 supabase/.branches/

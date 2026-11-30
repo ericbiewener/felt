@@ -4,11 +4,7 @@ const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = loadEnv(
   "production",
   process.cwd(),
 );
-if (!url && !key) {
-  console.log(
-    "Deploying the sign-in screen. A hosted Supabase connection is required to open the calendar.",
-  );
-} else if (
+if (
   !url ||
   new URL(url).protocol !== "https:" ||
   !key?.startsWith("sb_publishable_")

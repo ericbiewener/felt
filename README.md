@@ -1,6 +1,6 @@
 # Felt
 
-Felt is a personal mood journal built with React, TypeScript, Vite and Radix UI. Cloudflare Workers serves the app. A connected Supabase project provides PostgreSQL storage and Google sign-in. [Open Felt](https://felt.ebiewener.workers.dev/)
+Felt is a personal mood journal built with React, TypeScript, Vite and Radix UI. Cloudflare Workers serves the app. Felt shares Jacked’s Supabase project for PostgreSQL storage and Google sign-in. [Open Felt](https://felt.ebiewener.workers.dev/)
 
 After Google sign-in, the calendar opens at the current month. Select a day to record a mood from 1 to 9 and optional notes. The month menu lets you jump to a date, sign out, or edit the journal as Markdown.
 
@@ -28,16 +28,11 @@ Restart Vite after setting the environment. Felt’s local API uses port 55321 a
 
 ## Production
 
-A deployment without Supabase configuration shows the sign-in screen and keeps the calendar closed. Run **pnpm run deploy** with an authenticated cf CLI to publish the current build. For automatic deployment from GitHub Actions, set the **CLOUDFLARE_ACCOUNT_ID** repository variable and **CLOUDFLARE_API_TOKEN** secret. Pushes to **main** build and deploy the Worker. The database jobs run when a Supabase project is configured.
+Pushes to **main** build and deploy the **felt** Worker. GitHub Actions uses the repository variable **CLOUDFLARE_ACCOUNT_ID** and secret **CLOUDFLARE_API_TOKEN**. For a manual release, run **pnpm run deploy** with an authenticated cf CLI. [Deployment workflow](.github/workflows/deploy.yml)
 
-### Enable private journals
+Jacked’s Supabase project hosts Felt’s **mood_entries** table and **save_mood_entries** function. The browser uses the public project URL and publishable key in **.env.production**. Jacked remains the Auth Site URL. Felt’s exact HTTPS origin is an additional allowed redirect. The Google Web client returns to the existing Supabase callback, and Supabase redirects the browser back to Felt.
 
-1. Create a dedicated Supabase project using PostgreSQL 17. Keep the project reference and browser publishable key for GitHub Actions.
-2. Set the Supabase Auth Site URL and allowed redirect URL to the HTTPS origin of the Felt Worker. In Google Auth Platform, add the same origin to a Web application OAuth client and add the Supabase callback URI from the project’s Google provider page. Enable Google in Supabase with that client ID and secret. [Google sign-in setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
-3. Configure the GitHub variables, environment secrets, and private backup bucket. [Database backups](DATABASE-BACKUPS.md)
-4. Push to **main**, or run **Deploy to Cloudflare** on **main** with **backup_only** cleared. The workflow builds the app, restore-tests a backup before applying pending migrations, and publishes the static assets with the pinned cf CLI. The Worker name is **felt**. [Deployment workflow](.github/workflows/deploy.yml) · [Worker configuration](cloudflare.config.ts)
-
-For a manual frontend deployment against an already migrated project, set the HTTPS API URL and publishable key in **.env.production.local**, then run **pnpm run deploy**. Vite embeds these public values at build time. Keep the Google client secret and privileged Supabase keys on the server. [Environment variable names](.env.example)
+The Jacked repository owns production migration history and database backups for both apps. Submit shared-database changes to Jacked’s protected migration workflow. The SQL under **supabase/migrations/** here sets up Felt’s separate local development stack. [Production migrations](https://github.com/ericbiewener/jacked/tree/main/supabase/migrations) · [Database recovery](DATABASE-BACKUPS.md)
 
 ## Verification
 

@@ -77,6 +77,9 @@ export async function verifiedGoogleSession(token: string) {
   const { data, error } = await backend.auth.getClaims(token);
   if (error) throw error;
   const claims = data?.claims;
+  const providers: unknown = claims?.app_metadata?.providers ?? [
+    claims?.app_metadata?.provider,
+  ];
   if (
     !claims ||
     claims.iss !== `${url}/auth/v1` ||
@@ -85,7 +88,11 @@ export async function verifiedGoogleSession(token: string) {
     !claims.amr?.some(
       (entry) => (typeof entry === "string" ? entry : entry.method) === "oauth",
     ) ||
-    claims.app_metadata?.provider !== "google"
+    !Array.isArray(providers) ||
+    !providers.includes("google") ||
+    providers.some(
+      (provider) => !["google", "email", "phone"].includes(provider),
+    )
   )
     return null;
   return { user: { id: claims.sub, email: claims.email }, expires: claims.exp };

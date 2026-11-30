@@ -39,7 +39,7 @@ function makeAccounts() {
     const claims = JSON.parse(
       Buffer.from(session.access_token.split(".")[1], "base64url").toString(),
     );
-    claims.app_metadata = { provider: "google", providers: ["google"] };
+    claims.app_metadata = { provider: "email", providers: ["email", "google"] };
     claims.amr = [{ method: "oauth", timestamp: claims.iat }];
     const token = execFileSync(
       "supabase",
