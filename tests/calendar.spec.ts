@@ -41,7 +41,7 @@ test("opens at the bottom in chronological order and marks days with notes", asy
     .fill("Quiet morning.\n\nWent for a walk.");
   await page.getByRole("button", { name: "Save entry" }).click();
   await expect(dot).toBeVisible();
-  await expect(dot).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(dot).toHaveCSS("background-color", "rgba(255, 255, 255, 0.6)");
   await expect(today).toHaveAccessibleName(/has a note/);
   await expect(today).toHaveCSS("background-color", "rgb(30, 110, 52)");
   await page.reload();
